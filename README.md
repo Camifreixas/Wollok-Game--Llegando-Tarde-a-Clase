@@ -88,8 +88,7 @@ Para subir al piso siguiente hay que derrotar a **todos** los enemigos que haya,
 ![Animación de llave](assets/gif_llave.gif)
 
 ## Nuevas Funcionalidades
-1. Inventario a la vista
-2. Desbloquear puerta luego de vencer a los enemigos
-3. Desbloquear un nuevo nivel luego de abrir la puerta
-4. Al derrotar a un enemigo, este libera un artefacto nuevo
-5. Desbloquear un nuevo nivel al resolver puzles con artefactos del mapa.
+1. Desbloquear puerta luego de vencer a los enemigos
+2. Desbloquear un nuevo nivel luego de abrir la puerta
+3. Al derrotar a un enemigo, este libera un artefacto nuevo
+4. Desbloquear un nuevo nivel al resolver puzles con artefactos del mapa.
