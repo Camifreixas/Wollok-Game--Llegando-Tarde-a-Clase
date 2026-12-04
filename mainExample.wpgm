@@ -1,0 +1,18 @@
+import wollok.game.*
+import personaje.personaje
+import mapa.mapa
+import tablero.tablero
+import controles.controles
+import hud.hud
+
+program LlegadoTardeGame {
+	tablero.configurar()
+
+	//Configuraciones Del mapa
+	mapa.crearMapa()
+	controles.configurar()
+	//Muestra corazones de vida en la esquina
+	hud.mostrar()
+	
+	game.start()
+}

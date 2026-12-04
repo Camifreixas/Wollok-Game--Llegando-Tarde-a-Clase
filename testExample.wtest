@@ -1,0 +1,264 @@
+import wollok.game.*
+import personaje.personaje
+import juego.juego
+import hud.hud
+import puertaaula.PuertaAula
+import disparos.*
+import ascensor.Ascensor
+import artefactos.*
+import enemigos.*
+import escalera.Escalera
+import nivel2.nivel2
+
+describe "vida y final del juego" {
+
+  method initialize() {
+    game.width(16)
+    game.height(14)
+  }
+
+  // ---- vida ----
+  test "personaje has initial vida" {
+    assert.equals(100, personaje.vida())
+  }
+
+  test "recibirDaño resta vida" {
+    personaje.recibirDaño(30)
+    assert.equals(70, personaje.vida())
+  }
+
+  test "la vida no baja de 0" {
+    personaje.recibirDaño(500)
+    assert.equals(0, personaje.vida())
+  }
+
+  test "curar suma vida" {
+    personaje.recibirDaño(50)
+    personaje.curar(20)
+    assert.equals(70, personaje.vida())
+  }
+
+  test "curar no pasa del maximo de 100" {
+    personaje.recibirDaño(10)
+    personaje.curar(20)
+    assert.equals(100, personaje.vida())
+  }
+
+  // ---- quienes sacan o dan vida ----
+  test "una bala saca 10 de vida" {
+    const bala = new Disparo(position = game.at(1, 1), direccion = abajo, imagen = "resolvente.png")
+    bala.crear()
+    bala.chocarCon(personaje)
+    assert.equals(90, personaje.vida())
+  }
+
+  test "una bala que ya exploto no saca vida de nuevo" {
+    const bala = new Disparo(position = game.at(1, 1), direccion = abajo, imagen = "resolvente.png")
+    bala.crear()
+    bala.chocarCon(personaje)
+    bala.chocarCon(personaje)
+    assert.equals(90, personaje.vida())
+  }
+
+  test "el ascensor, si sale la trampa, saca 70 de vida" {
+    personaje.guardar(new Tijera(position = game.at(5, 5)))
+    new Ascensor(position = game.at(1, 1), destino = pisoDePrueba, suerte = siempre).chocarCon(personaje)
+    assert.equals(30, personaje.vida())
+  }
+
+  test "el cafe suma 20 de vida" {
+    personaje.recibirDaño(50)
+    posion.usar(personaje)
+    assert.equals(70, personaje.vida())
+  }
+
+  test "el cafe no deja la vida por encima de 100" {
+    personaje.recibirDaño(5)
+    posion.usar(personaje)
+    assert.equals(100, personaje.vida())
+  }
+
+  // ---- corazones ----
+  test "con vida llena se ven 3 corazones" {
+    assert.equals(3, hud.corazonesVisibles())
+  }
+
+  test "corazones segun la vida" {
+    assert.equals(3, hud.corazonesPara(100))
+    assert.equals(3, hud.corazonesPara(66))
+    assert.equals(2, hud.corazonesPara(65))
+    assert.equals(2, hud.corazonesPara(33))
+    assert.equals(1, hud.corazonesPara(32))
+    assert.equals(1, hud.corazonesPara(1))
+    assert.equals(0, hud.corazonesPara(0))
+  }
+
+  test "al bajar de 66 desaparece un corazon" {
+    personaje.recibirDaño(35)
+    assert.equals(2, hud.corazonesVisibles())
+  }
+
+  // ---- ganar / perder ----
+  test "al empezar el juego no termino" {
+    assert.notThat(juego.terminado())
+  }
+
+  test "con 0 de vida se pierde" {
+    personaje.recibirDaño(100)
+    assert.that(juego.terminado())
+    assert.notThat(juego.gano())
+  }
+
+  test "con vida mayor a 0 no se pierde" {
+    personaje.recibirDaño(99)
+    assert.notThat(juego.terminado())
+  }
+
+  test "entrar a la puerta del aula gana el juego" {
+    new PuertaAula(position = game.at(9, 5)).chocarCon(personaje)
+    assert.that(juego.terminado())
+    assert.that(juego.gano())
+  }
+
+  test "si ya perdio, entrar al aula no lo hace ganar" {
+    personaje.recibirDaño(100)
+    new PuertaAula(position = game.at(9, 5)).chocarCon(personaje)
+    assert.notThat(juego.gano())
+  }
+}
+
+describe "disparo de la estudiante" {
+
+  method initialize() {
+    game.width(16)
+    game.height(14)
+  }
+
+  test "al moverse a la derecha queda mirando a la derecha" {
+    personaje.position(game.at(5, 5))
+    personaje.position(game.at(6, 5))
+    assert.equals(derecha, personaje.mirando())
+  }
+
+  test "el disparo de la estudiante le saca vida al enemigo que alcanza" {
+    const paloma = new Paloma(position = game.at(7, 5), objetivo = personaje)
+    paloma.crear()
+    new DisparoPersonaje(position = game.at(7, 5), direccion = derecha).crear()
+    assert.equals(20, paloma.vida())
+  }
+
+  test "el disparo de la estudiante no la lastima a ella" {
+    new DisparoPersonaje(position = game.at(7, 5), direccion = derecha).chocarCon(personaje)
+    assert.equals(100, personaje.vida())
+  }
+
+  test "con el mate los disparos sacan 25" {
+    personaje.potenciar()
+    const bedel = new Bedel(position = game.at(7, 5), objetivo = personaje, patrulla = new Patrulla(limiteIzquierdo = 1, limiteDerecho = 8))
+    bedel.crear()
+    personaje.position(game.at(5, 5))
+    personaje.position(game.at(6, 5))
+    personaje.disparar()
+    assert.equals(35, bedel.vida())
+  }
+}
+
+describe "enemigos y botines" {
+
+  method initialize() {
+    game.width(16)
+    game.height(14)
+  }
+
+  test "al morir la paloma suelta la tijera" {
+    const paloma = new Paloma(position = game.at(13, 4), objetivo = personaje)
+    paloma.crear()
+    paloma.recibirDisparo(30)
+    assert.notThat(paloma.estaVivo())
+    assert.that(game.getObjectsIn(game.at(13, 4)).any({ objeto => objeto.abreAscensor() }))
+  }
+
+  test "al morir el bedel suelta el mate" {
+    const bedel = new Bedel(position = game.at(3, 2), objetivo = personaje, patrulla = new Patrulla(limiteIzquierdo = 1, limiteDerecho = 8))
+    bedel.crear()
+    bedel.recibirDisparo(60)
+    assert.that(game.getObjectsIn(game.at(3, 2)).any({ objeto => objeto.image() == "mate.png" }))
+  }
+
+  test "al agarrar el mate los disparos se potencian" {
+    const mate = new Mate(position = game.at(3, 2))
+    mate.crear()
+    mate.chocarCon(personaje)
+    assert.equals(disparoPotenciado, personaje.tipoDeDisparo())
+  }
+
+  test "si tiene la tijera y el cafe, el perro se roba la tijera" {
+    personaje.guardar(posion)
+    personaje.guardar(new Tijera(position = game.at(1, 1)))
+    const perro = new Perro(position = game.at(7, 5), patrulla = new Patrulla(limiteIzquierdo = 4, limiteDerecho = 10))
+    perro.robarA(personaje)
+    assert.notThat(personaje.puedeAbrirAscensor())
+  }
+
+  test "el perro nunca se roba la llave" {
+    personaje.guardar(new Llave(position = game.at(1, 1), puerta = pisoDePrueba))
+    const perro = new Perro(position = game.at(7, 5), patrulla = new Patrulla(limiteIzquierdo = 4, limiteDerecho = 10))
+    perro.robarA(personaje)
+    assert.that(personaje.tieneLlave())
+  }
+}
+
+describe "ascensor y escaleras" {
+
+  method initialize() {
+    game.width(16)
+    game.height(14)
+  }
+
+  test "sin tijera el ascensor no deja pasar ni saca vida" {
+    personaje.position(game.at(1, 10))
+    personaje.position(game.at(1, 11))
+    new Ascensor(position = game.at(1, 11), destino = pisoDePrueba, suerte = siempre).chocarCon(personaje)
+    assert.equals(game.at(1, 10), personaje.position())
+    assert.equals(100, personaje.vida())
+  }
+
+  test "con tijera y suerte el ascensor no saca vida" {
+    personaje.guardar(new Tijera(position = game.at(13, 4)))
+    new Ascensor(position = game.at(1, 11), destino = pisoDePrueba, suerte = nunca).chocarCon(personaje)
+    assert.equals(100, personaje.vida())
+  }
+
+  test "si la trampa del ascensor lo deja sin vida, pierde" {
+    personaje.recibirDaño(40)
+    personaje.guardar(new Tijera(position = game.at(13, 4)))
+    new Ascensor(position = game.at(1, 11), destino = pisoDePrueba, suerte = siempre).chocarCon(personaje)
+    assert.that(juego.terminado())
+    assert.notThat(juego.gano())
+  }
+
+  test "sin llave la escalera no deja pasar" {
+    personaje.position(game.at(2, 3))
+    personaje.position(game.at(2, 2))
+    new Escalera(position = game.at(2, 2), destino = pisoDePrueba).chocarCon(personaje)
+    assert.equals(game.at(2, 3), personaje.position())
+  }
+
+  test "si sube al buffet por la escalera aparece saliendo de la escalera" {
+    nivel2.subirPorEscalera()
+    assert.equals(game.at(13, 3), personaje.position())
+  }
+
+  test "si sube al buffet por el ascensor aparece en la puerta del ascensor" {
+    nivel2.subirPorAscensor()
+    assert.equals(game.at(1, 1), personaje.position())
+  }
+}
+
+object siempre { method sale(probabilidad) = true }
+object nunca { method sale(probabilidad) = false }
+object pisoDePrueba {
+  method subirPorEscalera() {}
+  method subirPorAscensor() {}
+  method abrir() {}
+}
